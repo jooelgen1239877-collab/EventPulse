@@ -12,10 +12,15 @@ const server = http.createServer(app);
 initSocket(server);
 
 const start = async () => {
-  await connectDB();
-  server.listen(PORT, () => {
-    console.log(`EventPulse API running on port ${PORT} [${process.env.NODE_ENV || 'development'}]`);
-  });
+  try {
+    await connectDB();
+    server.listen(PORT, () => {
+      console.log(`EventPulse API running on port ${PORT} [${process.env.NODE_ENV || 'development'}]`);
+    });
+  } catch (err) {
+    console.error(`MongoDB connection error: ${err.message}`);
+    process.exit(1);
+  }
 };
 
 start();
