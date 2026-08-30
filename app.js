@@ -1,6 +1,16 @@
 const express = require('express');
 const cors = require('cors');
 const morgan = require('morgan');
+const swaggerUi = require('swagger-ui-express');
+
+const swaggerSpec = require('./docs/swaggerSpec');
+const { errorHandler, notFound } = require('./middleware/errorHandler');
+
+const authRoutes = require('./routes/authRoutes');
+const categoryRoutes = require('./routes/categoryRoutes');
+const eventRoutes = require('./routes/eventRoutes');
+const messageRoutes = require('./routes/messageRoutes');
+const healthRoutes = require('./routes/healthRoutes');
 
 const app = express();
 
@@ -15,18 +25,25 @@ if (process.env.NODE_ENV !== 'test') {
 
 // Root route - quick sanity check
 app.get('/', (req, res) => {
-  res.json({ success: true, message: 'EventPulse API is running' });
+  res.json({ success: true, message: 'EventPulse API is running', docs: '/api-docs' });
 });
 
-// Routes will be mounted here in later tasks:
-// app.use('/api/auth', require('./routes/authRoutes'));
-// app.use('/api/events', require('./routes/eventRoutes'));
-// app.use('/api/categories', require('./routes/categoryRoutes'));
-// app.use('/api/announcements', require('./routes/messageRoutes'));
+// Health check (Task 7)
+app.use('/health', healthRoutes);
+
+// API documentation (Task 7)
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+
+// Main routes
+app.use('/api/auth', authRoutes);
+app.use('/api/categories', categoryRoutes);
+app.use('/api/events', eventRoutes);
+app.use('/api/announcements', messageRoutes);
 
 // 404 handler
-app.use((req, res) => {
-  res.status(404).json({ success: false, message: `Route ${req.originalUrl} not found` });
-});
+app.use(notFound);
+
+// Central error handler (Task 6) - must be last
+app.use(errorHandler);
 
 module.exports = app;
