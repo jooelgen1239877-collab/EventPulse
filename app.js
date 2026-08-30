@@ -1,7 +1,6 @@
 const express = require('express');
 const cors = require('cors');
 const morgan = require('morgan');
-const swaggerUi = require('swagger-ui-express');
 
 const swaggerSpec = require('./docs/swaggerSpec');
 const { errorHandler, notFound } = require('./middleware/errorHandler');
@@ -32,7 +31,39 @@ app.get('/', (req, res) => {
 app.use('/health', healthRoutes);
 
 // API documentation (Task 7)
-app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+// Raw OpenAPI spec, served as plain JSON
+app.get('/api-docs.json', (req, res) => {
+  res.json(swaggerSpec);
+});
+
+// Swagger UI, loaded from a CDN instead of bundled static assets - this
+// avoids relying on serverless platforms (Vercel) correctly serving
+// swagger-ui-express's static files, which is unreliable in that environment.
+app.get('/api-docs', (req, res) => {
+  res.set('Content-Type', 'text/html');
+  res.send(`<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>EventPulse API Docs</title>
+  <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5/swagger-ui.css" />
+  <style>body { margin: 0; }</style>
+</head>
+<body>
+  <div id="swagger-ui"></div>
+  <script src="https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
+  <script>
+    window.onload = () => {
+      window.ui = SwaggerUIBundle({
+        url: '/api-docs.json',
+        dom_id: '#swagger-ui',
+        presets: [SwaggerUIBundle.presets.apis],
+      });
+    };
+  </script>
+</body>
+</html>`);
+});
 
 // Main routes
 app.use('/api/auth', authRoutes);
